@@ -11,3 +11,5 @@ RAW_JSON_DIR=RAW_DATA_DIR / "json"
 
 PROCESSED_DATA_DIR=DATA_DIR / "processed"
 OUTPUT_DATA_DIR=DATA_DIR / "output"
+# AWS S3
+S3_BUCKET_NAME = "abhi6265-youtube-aws-etl"
