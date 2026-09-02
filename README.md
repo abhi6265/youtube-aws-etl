@@ -1,273 +1,509 @@
-# 🚀 End-to-End AWS ETL Pipeline using Python (In Progress)
+# 🚀 End-to-End AWS ETL Pipeline using Python, Amazon S3, AWS Glue & Amazon Athena
 
-> 🚧 **Project Status:** In Progress
->
-> ✅ Python ETL Pipeline Completed  
-> 🔄 AWS Integration (Amazon S3, AWS Glue, Athena, Lambda & Terraform) Currently Under Development
+## 📌 Project Status: Completed
 
----
+This project demonstrates an end-to-end Data Engineering ETL pipeline built using Python and AWS Cloud services.
 
-# 📌 Project Overview
-
-This project aims to build a **production-style End-to-End AWS ETL Pipeline** using **Python** and **AWS Cloud Services**.
-
-The current implementation focuses on building a robust local ETL pipeline that extracts, validates, transforms, and processes YouTube Trending datasets from multiple countries.
-
-In the upcoming phases, the pipeline will be extended to AWS using Amazon S3, AWS Glue, Athena, Lambda, and Terraform to simulate a real-world Data Engineering workflow.
+The pipeline processes YouTube Trending Videos datasets from multiple countries. Raw datasets are processed locally using Python, uploaded to Amazon S3, transformed into Apache Parquet format using AWS Glue, cataloged using AWS Glue Data Catalog, and analyzed using Amazon Athena.
 
 ---
 
 # 🏗️ Project Architecture
 
 ```text
-                YouTube Trending Dataset
-               (CSV + JSON Files)
-                        │
-                        ▼
-              Python Extraction Layer
-                        │
-                        ▼
-               Data Validation Layer
-                        │
-                        ▼
-              Data Transformation Layer
-        • Remove Duplicates
-        • Handle Missing Values
-        • Convert Data Types
-        • Feature Engineering
-                        │
-                        ▼
-             Processed CSV Datasets
-                        │
-                        ▼
-              Amazon S3 (Upcoming)
-                        │
-                        ▼
-          AWS Glue Crawlers (Upcoming)
-                        │
-                        ▼
-        AWS Glue Data Catalog (Upcoming)
-                        │
-                        ▼
-            Amazon Athena (Upcoming)
-                        │
-                        ▼
-            Analytics & SQL Queries
-```
+                 YouTube Trending Dataset
+                    (CSV + JSON Files)
+                            │
+                            ▼
+                  Python ETL Pipeline
+                            │
+          ┌─────────────────┼─────────────────┐
+          │                 │                 │
+          ▼                 ▼                 ▼
+      Extraction        Validation       Transformation
+          │                 │                 │
+          └─────────────────┼─────────────────┘
+                            │
+                            ▼
+                  Processed Local Data
+                            │
+                            ▼
+                    Amazon S3 Storage
+                            │
+                            ▼
+                  AWS Glue ETL Job
+                            │
+                            ▼
+                Processed Parquet Data
+                            │
+                            ▼
+                  AWS Glue Data Catalog
+                            │
+                            ▼
+                    Amazon Athena
+                            │
+                            ▼
+                    SQL Analytics
 
----
 
-# 📂 Project Structure
+⚙️ ETL Workflow
 
-```text
+The project follows the following ETL workflow:
+
+EXTRACT
+   │
+   ▼
+Read YouTube Trending CSV datasets
+Read YouTube Category JSON files
+   │
+   ▼
+VALIDATE
+   │
+   ├── Validate dataset structure
+   ├── Detect duplicate records
+   ├── Check missing values
+   └── Detect empty datasets
+   │
+   ▼
+TRANSFORM
+   │
+   ├── Remove duplicates
+   ├── Handle missing values
+   ├── Convert data types
+   └── Create date-based features
+   │
+   ▼
+LOAD
+   │
+   ├── Upload data to Amazon S3
+   ├── Transform data using AWS Glue
+   ├── Store processed data as Parquet
+   └── Query data using Amazon Athena
+
+
+
+☁️ AWS Architecture
+
+The AWS portion of the project uses the following services:
+
+Amazon S3
+
+Amazon S3 is used as the data lake storage layer.
+
+The bucket stores:
+
+raw/
+│
+├── csv/
+│   └── Raw YouTube Trending CSV datasets
+│
+└── json/
+    └── YouTube category JSON files
+
+processed/
+│
+└── parquet/
+    └── Transformed Parquet datasets
+
+
+
+AWS Glue
+
+AWS Glue is used to process raw CSV datasets and transform them into Apache Parquet format.
+
+The Glue ETL job performs:
+
+* Reading raw CSV files from Amazon S3
+* Removing duplicate records
+* Handling missing values
+* Converting numeric data types
+* Converting boolean data types
+* Converting publish_time into timestamp format
+* Creating date-based features
+* Writing transformed data to S3 in Parquet format
+
+The Glue ETL script is available in:
+glue/glue_etl_job.py
+
+
+AWS Glue Data Catalog
+
+AWS Glue Data Catalog is used to maintain metadata and table definitions for the datasets stored in Amazon S3.
+
+The project database is:
+youtube_etl_db
+
+The datasets are available through Glue Data Catalog tables for:
+
+* CSV data
+* JSON category data
+* Processed Parquet data
+
+Amazon Athena
+
+Amazon Athena is used to query the processed Parquet datasets using SQL.
+
+The project includes 10 analytical SQL queries covering:
+
+1. Data Quality Analysis
+2. Top 10 Videos by Views
+3. Top 10 Channels by Total Views
+4. Category Popularity Analysis
+5. Top 10 Videos by Engagement Rate
+6. Monthly Trending Performance
+7. Category Engagement Analysis
+8. Top Video per Channel
+9. Top 10 Videos by Comment Engagement
+10. Top Channels by Average Engagement
+
+All Athena SQL queries are stored separately in the sql/ directory.
+
+📂 Project Structure
+
 youtube-aws-etl/
 │
-├── data/
-│   ├── raw/
-│   └── processed/
+├── glue/
+│   └── glue_etl_job.py
 │
 ├── python/
 │   ├── config.py
 │   ├── extract.py
 │   ├── transform.py
 │   ├── load.py
+│   ├── s3.py
+│   │
+│   ├── test_config.py
+│   ├── test_extract.py
 │   ├── test_transform.py
-│   └── test_profile.py
+│   ├── test_profile.py
+│   └── test_s3.py
 │
-├── requirements.txt
+├── sql/
+│   ├── 01_data_quality.sql
+│   ├── 02_top_10_videos_by_views.sql
+│   ├── 03_top_10_channels_by_total_views.sql
+│   ├── 04_category_popularity_analysis.sql
+│   ├── 05_top_10_videos_by_engagement_rate.sql
+│   ├── 06_monthly_trending_performance.sql
+│   ├── 07_category_engagement_analysis.sql
+│   ├── 08_top_video_per_channel.sql
+│   ├── 09_top_10_videos_by_comment_engagement.sql
+│   └── 10_top_channels_by_average_engagement.sql
+│
+├── data/
+│   ├── raw/
+│   │   ├── csv/
+│   │   └── json/
+│   │
+│   └── processed/
+│
+├── screenshots/
+│
 ├── .gitignore
+├── requirements.txt
 └── README.md
-```
 
----
+🐍 Python ETL Pipeline
 
-# ⚙️ Features Implemented
+The local Python ETL pipeline performs the following operations.
 
-## ✅ Data Extraction
+Data Extraction
 
-- Read multiple CSV datasets
-- Read category JSON files
-- Logging throughout extraction
-- Dataset validation
+* Reads multiple YouTube Trending CSV datasets
+* Reads category JSON datasets
+* Includes logging and error handling
+* Validates datasets during extraction
 
----
+Data Validation
 
-## ✅ Data Validation
+The pipeline checks:
 
-- Validate dataset shape
-- Count duplicate rows
-- Analyze missing values
-- Detect empty datasets
+* Dataset shape
+* Duplicate records
+* Missing values
+* Empty datasets
 
----
+Data Cleaning
 
-## ✅ Data Cleaning
+The pipeline:
 
-- Remove duplicate records
-- Fill missing descriptions
-- Preserve data consistency
+* Removes duplicate records
+* Handles missing values
+* Fills missing text values
+* Preserves data consistency
 
----
+Data Type Conversion
 
-## ✅ Data Type Conversion
+The pipeline converts appropriate fields into usable data types, including:
 
-- Convert `publish_time` from string to datetime
+* Numeric values
+* Boolean values
+* Date and timestamp values
 
----
+Feature Engineering
 
-## ✅ Feature Engineering
+The pipeline creates date-related features from publish_time.
 
-Generated the following features from `publish_time`:
+Examples include:
 
-- publish_date
-- publish_year
-- publish_month
-- publish_day
-- publish_hour
-- publish_weekday
+* Publish year
+* Publish month
+* Publish day
+* Publish hour
+* Publish weekday
 
----
+📊 Athena Analytics Queries
 
-## ✅ Processed Data Export
+The project contains the following SQL analytics queries.
 
-Save cleaned datasets into the processed directory for downstream analytics.
+1. Data Quality Analysis
 
----
+Provides dataset-level statistics such as:
 
-# 🛠️ Technologies Used
+* Total records
+* Unique videos
+* Unique channels
+* Unique categories
+* Earliest publish time
+* Latest publish time
 
-### Current
+⸻
 
-- Python
-- Pandas
-- JSON
-- Logging
-- Git
-- GitHub
+2. Top 10 Videos by Views
 
-### Upcoming
+Identifies the most viewed videos in the dataset.
 
-- Amazon S3
-- AWS Glue
-- AWS Athena
-- AWS Lambda
-- Terraform
+⸻
 
----
+3. Top 10 Channels by Total Views
 
-# ▶️ How to Run
+Ranks YouTube channels based on their total accumulated views.
 
-### Clone the repository
+⸻
 
-```bash
+4. Category Popularity Analysis
+
+Analyzes category performance using:
+
+* Total views
+* Trending records
+* Unique videos
+
+⸻
+
+5. Top 10 Videos by Engagement Rate
+
+Calculates engagement rate using:
+Engagement Rate =
+(Likes + Dislikes + Comments)
+/
+Views
+× 100
+
+6. Monthly Trending Performance
+
+Analyzes YouTube trending performance across different months.
+
+⸻
+
+7. Category Engagement Analysis
+
+Compares engagement metrics across different video categories.
+
+⸻
+
+8. Top Video per Channel
+
+Identifies the highest-performing video for each YouTube channel.
+
+⸻
+
+9. Top 10 Videos by Comment Engagement
+
+Identifies videos with high audience discussion and comment activity.
+
+⸻
+
+10. Top Channels by Average Engagement
+
+Ranks channels based on their average engagement performance.
+
+⸻
+
+🛠️ Technologies Used
+
+Programming
+
+* Python
+* Pandas
+* JSON
+* Logging
+
+AWS Cloud Services
+
+* Amazon S3
+* AWS Glue
+* AWS Glue Data Catalog
+* Amazon Athena
+
+Data Engineering
+
+* ETL
+* Data Validation
+* Data Cleaning
+* Data Transformation
+* Feature Engineering
+* Apache Parquet
+* SQL Analytics
+
+Development Tools
+
+* Git
+* GitHub
+* VS Code
+
+⸻
+
+📊 Dataset
+
+This project uses the YouTube Trending Videos Dataset.
+
+The dataset contains trending video information from multiple countries.
+
+Countries included:
+
+* 🇨🇦 Canada
+* 🇫🇷 France
+* 🇩🇪 Germany
+* 🇬🇧 Great Britain
+* 🇮🇳 India
+* 🇯🇵 Japan
+* 🇰🇷 South Korea
+* 🇲🇽 Mexico
+* 🇷🇺 Russia
+* 🇺🇸 United States
+
+⸻
+
+▶️ How to Run the Local Python Pipeline
+
+1. Clone the Repository
+
 git clone https://github.com/abhi6265/youtube-aws-etl.git
-```
 
-### Navigate to the project
+2. Navigate to the Project
+cd youtube-aws-etl
 
-```bash
-cd youtube-aws-etl/python
-```
+3. Create a Virtual Environment
+python -m venv venv
 
-### Install dependencies
+4. Activate the Virtual Environment
 
-```bash
+macOS/Linux:
+source venv/bin/activate
+
+Windows
+venv\Scripts\activate
+
+5. Install Dependencies
 pip install -r requirements.txt
-```
 
-### Run the ETL Pipeline
+6. Run the ETL Pipeline
 
-```bash
+Navigate to the Python directory:
+cd python
+Run the pipeline:
 python test_transform.py
-```
 
----
+☁️ AWS Pipeline Execution
 
-# 📊 Dataset
+The AWS workflow follows these steps:
 
-This project uses the **YouTube Trending Videos Dataset**, containing trending videos from multiple countries.
+Step 1
 
-### Countries Included
+Upload raw CSV and JSON datasets to Amazon S3.
 
-- 🇨🇦 Canada
-- 🇫🇷 France
-- 🇩🇪 Germany
-- 🇬🇧 Great Britain
-- 🇮🇳 India
-- 🇯🇵 Japan
-- 🇰🇷 South Korea
-- 🇲🇽 Mexico
-- 🇷🇺 Russia
-- 🇺🇸 United States
+Step 2
 
----
+Run the AWS Glue ETL Job.
 
-# 📈 Current Progress
+Step 3
 
-## ✅ Completed
+AWS Glue reads the raw data from S3.
 
-- ✔ Data Extraction
-- ✔ Data Validation
-- ✔ Duplicate Removal
-- ✔ Missing Value Handling
-- ✔ Data Type Conversion
-- ✔ Datetime Feature Engineering
-- ✔ Processed Data Export
-- ✔ Modular Project Structure
-- ✔ Logging
+Step 4
 
----
+The Glue job transforms and cleans the data.
 
-## 🚧 In Progress
+Step 5
 
-- Amazon S3 Integration
-- AWS Glue Crawlers
-- AWS Glue Data Catalog
-- Amazon Athena
-- AWS Lambda Automation
-- Infrastructure as Code using Terraform
+Processed data is written back to Amazon S3 in Apache Parquet format.
 
----
+Step 6
 
-# 🎯 Project Roadmap
+AWS Glue Data Catalog provides metadata for the datasets.
 
-- ✅ Extraction Layer
-- ✅ Transformation Layer
-- ✅ Validation Layer
-- ✅ Feature Engineering
-- ✅ Processed Data Export
-- 🔄 Upload Processed Data to Amazon S3
-- ⏳ AWS Glue Crawlers
-- ⏳ AWS Glue Data Catalog
-- ⏳ Amazon Athena
-- ⏳ AWS Lambda Automation
-- ⏳ Terraform Infrastructure
-- ⏳ End-to-End Cloud ETL Pipeline
+Step 7
 
----
+Amazon Athena queries the processed Parquet data.
 
-# 🎯 Final Goal
+Step 8
 
-Build a production-ready Data Engineering pipeline capable of:
+Run analytical SQL queries from the sql/ directory.
 
-- Extracting raw datasets
-- Cleaning and transforming data
-- Storing processed data in Amazon S3
-- Automatically discovering schemas using AWS Glue Crawlers
-- Querying data using Amazon Athena
-- Automating workflows using AWS Lambda
-- Managing cloud infrastructure using Terraform
+⸻
 
-This repository is actively being developed and will be updated as new AWS components are implemented.
+📈 Project Completion Status
 
----
+Local Python ETL
 
-# 👨‍💻 Author
+* Data Extraction
+* Data Validation
+* Duplicate Removal
+* Missing Value Handling
+* Data Type Conversion
+* Datetime Feature Engineering
+* Processed Data Export
+* Modular Project Structure
+* Logging
 
-**Abhishek Kumar Singh**
+AWS Cloud Integration
+
+* Amazon S3 Integration
+* Upload Data to Amazon S3
+* AWS Glue ETL Job
+* Processed Parquet Pipeline
+* AWS Glue Data Catalog Integration
+* Amazon Athena Queries
+* SQL Analytics Queries
+
+⸻
+
+🎯 Project Outcome
+
+This project demonstrates a complete Data Engineering workflow from local data processing to cloud-based analytics.
+
+The pipeline is capable of:
+
+* Extracting raw YouTube Trending datasets
+* Validating data quality
+* Cleaning and transforming datasets
+* Creating derived features
+* Uploading data to Amazon S3
+* Processing cloud data using AWS Glue
+* Converting datasets into Apache Parquet format
+* Managing dataset metadata with AWS Glue Data Catalog
+* Querying datasets using Amazon Athena
+* Performing analytical SQL queries on processed data
+
+⸻
+
+👨‍💻 Author
+
+Abhishek Kumar Singh
 
 GitHub: https://github.com/abhi6265
 
----
+Repository:
 
-⭐ **If you found this project useful, consider giving it a star!**
+https://github.com/abhi6265/youtube-aws-etl
